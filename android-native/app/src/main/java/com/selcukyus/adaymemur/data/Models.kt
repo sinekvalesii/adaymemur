@@ -13,7 +13,7 @@ data class Uzatma(val eski: String? = null, val yeni: String? = null, val url: S
 
 /** Asıl ilana bağlanan iptal / düzeltme duyurusu (kısmi olabilir). */
 @Serializable
-data class Duyuru(val tip: String, val url: String, val baslik: String = "", val tarih: String? = null)
+data class IlanDuyurusu(val tip: String, val url: String, val baslik: String = "", val tarih: String? = null)
 
 @Serializable
 data class Ilan(
@@ -44,7 +44,7 @@ data class Ilan(
     /** Bu kayıt bir duyuruysa türü (iptal / duzeltme / uzatma); yeni başvuru ilanı değildir. */
     val duyuru: String? = null,
     /** Asıl ilana eklenmiş iptal / düzeltme duyuruları. */
-    val duyurular: List<Duyuru> = emptyList(),
+    val duyurular: List<IlanDuyurusu> = emptyList(),
 )
 
 @Serializable
