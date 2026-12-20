@@ -125,6 +125,15 @@ fun IlanKarti(
             }
             Yazi(ilan.baslik, Modifier.padding(top = 8.dp, end = 8.dp), boyut = 16, agirlik = FontWeight.Bold, satir = 2)
             FlowRow(Modifier.padding(top = 10.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                when (ilan.duyuru) {
+                    null -> {}
+                    "iptal" -> Rozet("İptal duyurusu", RozetTon.BAD)
+                    "duzeltme" -> Rozet("Düzeltme duyurusu", RozetTon.WARN)
+                    else -> Rozet("Süre uzatımı duyurusu", RozetTon.WARN)
+                }
+                if (ilan.duyurular.any { it.tip == "iptal" }) Rozet("⚠ İptal duyurusu var", RozetTon.BAD)
+                else if (ilan.duyurular.isNotEmpty()) Rozet("Düzeltme duyurusu var", RozetTon.WARN)
+                ilan.uzatma?.yeni?.let { Rozet("Süre uzatıldı", RozetTon.OK) }
                 Rozet(Sabitler.TUR_ADI[ilan.tur] ?: "Diğer")
                 ilan.kadro?.let { Rozet("${Bicim.sayi(it)} kadro", RozetTon.MUTE) }
                 kpssEtiketi(ilan)?.let { Rozet(it, RozetTon.MUTE) }

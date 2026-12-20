@@ -30,7 +30,7 @@ android {
         // Yayın ayarları — boş bırakılan özellik uygulamada görünmez
         buildConfigField("String", "SITE_URL", "\"https://sinekvalesii.github.io/adaymemur\"")
         // İlan verisi: 15 dakikada bir güncellenen site
-        buildConfigField("String", "DATA_URL", "\"https://sinekvalesii.github.io/adaymemurweb\"")
+        buildConfigField("String", "DATA_URL", "\"https://adaymemur.com.tr\"")
         buildConfigField("String", "SUPABASE_URL", "\"https://hnoomaavdayjrhthohnj.supabase.co\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_YOrBA_yuUG0-2ggXPZ8EVQ_7MxM3tme\"")
         buildConfigField("String", "DESTEK_EPOSTA", "\"selcukyuss@gmail.com\"")

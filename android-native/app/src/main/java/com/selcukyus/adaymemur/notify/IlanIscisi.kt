@@ -52,7 +52,7 @@ class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             Depo.bildirilenKaydet(ids)
             return Result.success()
         }
-        val yeniler = yanit.ilanlar.filter { it.id !in bilinen && (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }
+        val yeniler = yanit.ilanlar.filter { it.id !in bilinen && it.duyuru == null && (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }
 
         if (pro) {
             val profil = Depo.profil.deger

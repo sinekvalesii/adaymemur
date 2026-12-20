@@ -9,6 +9,13 @@ data class KpssSart(val tur: String, val min: Int? = null)
 data class KaynakLink(val kaynak: String, val url: String)
 
 @Serializable
+data class Uzatma(val eski: String? = null, val yeni: String? = null, val url: String? = null)
+
+/** Asıl ilana bağlanan iptal / düzeltme duyurusu (kısmi olabilir). */
+@Serializable
+data class Duyuru(val tip: String, val url: String, val baslik: String = "", val tarih: String? = null)
+
+@Serializable
 data class Ilan(
     val id: String,
     val kaynak: String,
@@ -32,6 +39,12 @@ data class Ilan(
     val ozet: String = "",
     val detay: Boolean = false,
     val kaynaklar: List<KaynakLink> = emptyList(),
+    /** Süre uzatıldıysa eski ve yeni son başvuru tarihi. */
+    val uzatma: Uzatma? = null,
+    /** Bu kayıt bir duyuruysa türü (iptal / duzeltme / uzatma); yeni başvuru ilanı değildir. */
+    val duyuru: String? = null,
+    /** Asıl ilana eklenmiş iptal / düzeltme duyuruları. */
+    val duyurular: List<Duyuru> = emptyList(),
 )
 
 @Serializable

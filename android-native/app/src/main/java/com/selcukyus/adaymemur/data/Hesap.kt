@@ -59,7 +59,7 @@ object Hesap {
 
     private val AUTH get() = "${BuildConfig.SUPABASE_URL}/auth/v1"
     private val REST get() = "${BuildConfig.SUPABASE_URL}/rest/v1"
-    const val SIFRE_SAYFASI = "https://sinekvalesii.github.io/adaymemurweb/"
+    const val SIFRE_SAYFASI = "https://adaymemur.com.tr/"
 
     class Hata(m: String) : Exception(m)
 

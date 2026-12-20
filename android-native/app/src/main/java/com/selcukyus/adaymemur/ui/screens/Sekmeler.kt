@@ -113,7 +113,7 @@ fun UygunEkrani(git: Gezgin, bildir: (String) -> Unit) {
     }
 
     val sonuc = remember(ilanlar, profil) {
-        ilanlar.filter { (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }
+        ilanlar.filter { it.duyuru == null && (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }
             .map { it to Uygunluk.hesapla(it, profil) }
             .sortedWith(compareByDescending<Pair<Ilan, UygunlukSonucu>> { it.second.puan }.thenBy { it.first.sonBasvuru ?: "9" })
     }
@@ -275,9 +275,10 @@ fun HesapEkrani(git: Gezgin, bildirimIzniIste: () -> Unit, bildir: (String) -> U
         Grup("Uygulama") {
             Satir(Icons.Outlined.School, "KPSS tercih asistanı", "Puanınla yerleşebileceğin kadrolar, tercih listen", onClick = git::tercih)
             Satir(Icons.Outlined.CalendarMonth, "KPSS takvimi ve duyurular", onClick = git::gundem)
+            Satir(Icons.Outlined.Notifications, "Telegram kanalı", "Yeni ilanlar anında: t.me/adaymemur_ilan", onClick = { tarayicidaAc(ctx, "https://t.me/adaymemur_ilan") })
             Satir(Icons.Outlined.StarOutline, "Uygulamayı değerlendir", onClick = { tarayicidaAc(ctx, "https://play.google.com/store/apps/details?id=${ctx.packageName}") })
             Satir(Icons.Outlined.Share, "Arkadaşına öner", onClick = {
-                val m = "Kamu ilanlarını ve KPSS gündemini tek yerden takip ediyorum: Aday Memur\nhttps://play.google.com/store/apps/details?id=${ctx.packageName}"
+                val m = "Kamu ilanlarını ve KPSS gündemini tek yerden takip ediyorum: Aday Memur\nhttps://play.google.com/store/apps/details?id=${ctx.packageName}\nWeb: ${BuildConfig.DATA_URL}"
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m), "Paylaş"))
             })
             if (!pro) Satir(Icons.Outlined.Refresh, "Satın alımları geri yükle", onClick = { Pro.geriYukle() })

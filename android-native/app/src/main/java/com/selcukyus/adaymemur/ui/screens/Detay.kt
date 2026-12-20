@@ -93,6 +93,22 @@ private fun Bilgi(ikon: ImageVector, etiket: String, deger: String, modifier: Mo
     }
 }
 
+@Composable
+private fun UyariKarti(baslik: String, metin: String, ton: RozetTon, link: String? = null, linkYazi: String = "Duyuruyu aç") {
+    val p = T.p
+    val ctx = LocalContext.current
+    val (bg, fg) = when (ton) {
+        RozetTon.BAD -> p.badBg to p.bad
+        RozetTon.OK -> p.okBg to p.ok
+        else -> p.warnBg to p.warn
+    }
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bg).padding(14.dp)) {
+        Yazi(baslik, agirlik = FontWeight.Bold, renk = fg)
+        Yazi(metin, Modifier.padding(top = 4.dp), boyut = 14, renk = p.ink2)
+        if (link != null) Yazi("$linkYazi ↗", Modifier.padding(top = 8.dp).clickable { tarayicidaAc(ctx, link) }, boyut = 14, agirlik = FontWeight.Bold, renk = p.formInk)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
@@ -119,7 +135,7 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
         AltBaslik(geri = git::geri, sag = {
             if (ilan != null) {
                 IconButton(onClick = {
-                    val m = "📢 ${ilan.baslik}\n${if (ilan.kurum.isNotEmpty()) "🏛 " + ilan.kurum + "\n" else ""}${ilan.kadro?.let { "👥 $it kadro\n" } ?: ""}${ilan.sonBasvuru?.let { "⏳ Son başvuru: ${Bicim.uzun(it)}\n" } ?: ""}\nİlan ve şartlar: ${BuildConfig.DATA_URL}/#/ilan/${android.net.Uri.encode(ilan.id)}\n\nSana uygun kamu ilanlarını kaçırma — Aday Memur: https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
+                    val m = "📢 ${ilan.baslik}\n${if (ilan.kurum.isNotEmpty()) "🏛 " + ilan.kurum + "\n" else ""}${ilan.kadro?.let { "👥 $it kadro\n" } ?: ""}${ilan.sonBasvuru?.let { "⏳ Son başvuru: ${Bicim.uzun(it)}\n" } ?: ""}\nİlan ve şartlar: ${BuildConfig.DATA_URL}/ilan/${android.net.Uri.encode(ilan.id)}.html\n\nSana uygun kamu ilanlarını kaçırma — Aday Memur: https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m), "Paylaş"))
                 }) { Icon(Icons.Default.Share, "Paylaş", tint = p.ink) }
                 IconButton(onClick = { kaydet(ilan, pro, bildir, git) }) {
@@ -151,6 +167,30 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Rozet(Sabitler.TUR_ADI[ilan.tur] ?: "Diğer")
                 ilan.kadro?.let { Rozet("${Bicim.sayi(it)} kadro", RozetTon.MUTE) }
+            }
+            ilan.duyuru?.let { t ->
+                val ad = when (t) { "iptal" -> "iptal duyurusu"; "duzeltme" -> "düzeltme duyurusu"; else -> "süre uzatımı duyurusu" }
+                UyariKarti("Bu bir $ad", "Yeni bir başvuru ilanı değildir; kurumun daha önce yayımladığı bir ilanla ilgilidir. Ayrıntılar için resmî duyuruyu oku.", RozetTon.WARN)
+            }
+            ilan.duyurular.forEach { d ->
+                val iptal = d.tip == "iptal"
+                UyariKarti(
+                    if (iptal) "⚠ Bu ilanla ilgili iptal duyurusu yayımlandı" else "Bu ilan için düzeltme duyurusu yayımlandı",
+                    "${d.tarih?.let { Bicim.uzun(it) + " tarihli duyuru" } ?: "Duyuru"} " +
+                        (if (iptal) "ilanın tamamını ya da yalnızca bazı kadroları kapsayabilir." else "şartları veya kadroları değiştirmiş olabilir.") +
+                        " Başvurmadan önce mutlaka oku.",
+                    if (iptal) RozetTon.BAD else RozetTon.WARN, d.url,
+                )
+            }
+            ilan.uzatma?.yeni?.let { yeni ->
+                UyariKarti(
+                    "Başvuru süresi uzatıldı",
+                    "Son başvuru ${ilan.uzatma.eski?.let { Bicim.uzun(it) + " yerine " } ?: ""}${Bicim.uzun(yeni)} oldu.",
+                    RozetTon.OK, ilan.uzatma.url, "Uzatma duyurusu",
+                )
+            }
+            if (k != null && k < 0 && ilan.duyuru == null) {
+                UyariKarti("Başvuru süresi doldu", "Bu ilanın son başvuru tarihi ${ilan.sonBasvuru?.let { Bicim.uzun(it) } ?: ""} idi. Kurum süreyi uzatırsa burada otomatik güncellenir.", RozetTon.BAD)
             }
 
             Kart(Modifier.padding(top = 20.dp).fillMaxWidth()) {
@@ -200,8 +240,8 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
                 }
             }
 
-            Box(Modifier.padding(top = 24.dp)) { Fosforlu("Bu ilan sana uygun mu?", 18) }
-            when {
+            if (ilan.duyuru == null) Box(Modifier.padding(top = 24.dp)) { Fosforlu("Bu ilan sana uygun mu?", 18) }
+            if (ilan.duyuru == null) when {
                 !pro -> Kart(Modifier.padding(top = 12.dp).fillMaxWidth(), onClick = git::pro) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(Icons.Default.Lock, null, tint = p.formInk)
@@ -235,7 +275,7 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
                 }
             }
 
-            TakipKartlari(ilan, pro, git::pro, bildir)
+            if (ilan.duyuru == null) TakipKartlari(ilan, pro, git::pro, bildir)
 
             if (ilan.unvanlar.isNotEmpty()) {
                 Yazi("Kadrolar", Modifier.padding(top = 24.dp, bottom = 8.dp), boyut = 16, agirlik = FontWeight.Bold)
@@ -279,7 +319,7 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
         }
         HorizontalDivider(color = p.line)
         Box(Modifier.background(p.paper).navigationBarsPadding().padding(16.dp)) {
-            Buton("Resmî ilana git", { tarayicidaAc(ctx, ilan.url) }, Modifier.fillMaxWidth(), ikon = Icons.AutoMirrored.Filled.OpenInNew)
+            Buton(if (ilan.duyuru != null) "Resmî duyuruyu aç" else "Resmî ilana git", { tarayicidaAc(ctx, ilan.url) }, Modifier.fillMaxWidth(), ikon = Icons.AutoMirrored.Filled.OpenInNew)
         }
     }
 }
