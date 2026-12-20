@@ -22,11 +22,15 @@ adb shell am force-stop $PKG
 adb shell am start -n $ACT --ez demoPro true --ez demoProfil true --ei sekme 1; cek 03-bana-uygun 15
 adb shell am start -n $ACT --es ilanId "$ID"; cek 04-detay 8
 adb shell input swipe 540 1700 540 700 400; cek 05-detay-uygunluk 3
+adb shell input swipe 540 1800 540 500 400; cek 05b-detay-basvuru 3
 adb shell am start -n $ACT --es rota filtre; cek 06-filtre 4
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -n $ACT --es rota gundem; cek 07-gundem 4
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -n $ACT --ei sekme 3; cek 08-hesap 3
+adb shell am start -n $ACT --ei sekme 2; cek 08b-panel 3
+adb shell am start -n $ACT --es rota profil; sleep 2; adb shell input swipe 540 1800 540 600 400; cek 08c-profil 3
+adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night yes
 adb shell am force-stop $PKG
 adb shell am start -n $ACT --ez demoPro true --ei sekme 0; cek 09-koyu-ilanlar 14
