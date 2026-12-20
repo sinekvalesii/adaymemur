@@ -74,7 +74,7 @@ class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 .filter { it.duyuru == null }
             adaylar.forEach { i ->
                 val k = Bicim.kalanGun(i.sonBasvuru) ?: return@forEach
-                val tur = when (k) { 0 -> "SON"; 3 -> "UC"; else -> return@forEach }
+                val tur = when (k) { 0L -> "SON"; 3L -> "UC"; else -> return@forEach }
                 val anahtar = "${i.id}|$tur|${i.sonBasvuru}"
                 if (anahtar in hatir) return@forEach
                 goster(
