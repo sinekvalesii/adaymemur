@@ -161,7 +161,8 @@ object Depo {
         metinler[ilan.id]?.let { return@withContext it }
         var m: String? = null
         if (ilan.detay) {
-            m = runCatching { json.decodeFromString(IlanMetni.serializer(), indir("$DATA/ilan/${ilan.id}.json")).metin }.getOrNull()
+            m = runCatching { json.decodeFromString(IlanMetni.serializer(), indir("$DATA/ilan/${ilan.id}.json")) }.getOrNull()
+                ?.also { belgeOnbellek[ilan.id] = it.belgeler }?.metin
         }
         if (m.isNullOrBlank() && ilan.kaynak == "kariyerkapisi") {
             m = kariyerKapisiMetni(ilan.id.removePrefix("kk-"))
@@ -227,6 +228,49 @@ object Depo {
         kayitlar.guncelle { it + (ilan.id to Kayit(ilan, System.currentTimeMillis())) }
         return true
     }
+
+    // --- başvuru paneli ---
+    fun basvuruDurumu(id: String): String? = ayarlar.deger.basvuru[id]?.d
+
+    /** Durumu yazar; durum verilen ilan otomatik kaydedilir (limit aşılsa da panelde kalır). */
+    fun basvuruYaz(ilan: Ilan, d: String?) {
+        ayarlar.guncelle { a -> a.copy(basvuru = if (d == null) a.basvuru - ilan.id else a.basvuru + (ilan.id to BasvuruDurumu(d, java.time.LocalDate.now().toString()))) }
+        if (d != null && !kayitliMi(ilan.id)) kayitlar.guncelle { it + (ilan.id to Kayit(ilan, System.currentTimeMillis())) }
+    }
+
+    /** true: eklendi, false: çıkarıldı, null: ücretsiz limit doldu */
+    fun kurumDegistir(kurum: String, pro: Boolean): Boolean? {
+        val l = ayarlar.deger.kurumlar
+        if (kurum in l) { ayarlar.guncelle { it.copy(kurumlar = it.kurumlar - kurum) }; return false }
+        if (!pro && l.size >= Sabitler.UCRETSIZ_KURUM) return null
+        ayarlar.guncelle { it.copy(kurumlar = (it.kurumlar + kurum).takeLast(50)) }
+        return true
+    }
+
+    fun karsilastirmaLimiti(pro: Boolean) = if (pro) Sabitler.PRO_KARSILASTIR else Sabitler.UCRETSIZ_KARSILASTIR
+
+    /** true: eklendi, false: çıkarıldı, null: limit doldu */
+    fun karsDegistir(id: String, pro: Boolean): Boolean? {
+        val l = ayarlar.deger.karsilastir
+        if (id in l) { ayarlar.guncelle { it.copy(karsilastir = it.karsilastir - id) }; return false }
+        if (l.size >= karsilastirmaLimiti(pro)) return null
+        ayarlar.guncelle { it.copy(karsilastir = it.karsilastir + id) }
+        return true
+    }
+
+    fun hazirlikDegistir(id: String, n: Int) = ayarlar.guncelle { a ->
+        val m = a.hazirlik[id].orEmpty()
+        a.copy(hazirlik = (a.hazirlik + (id to if (n in m) m - n else m + n)).entries.toList().takeLast(200).associate { it.key to it.value })
+    }
+
+    /** Ayrıntı dosyasından istenen belgeler (hazırlık listesi). */
+    suspend fun belgeler(ilan: Ilan): List<String> = withContext(Dispatchers.IO) {
+        if (!ilan.detay) return@withContext emptyList()
+        belgeOnbellek[ilan.id]?.let { return@withContext it }
+        runCatching { json.decodeFromString(IlanMetni.serializer(), indir("$DATA/ilan/${ilan.id}.json")).belgeler }
+            .getOrDefault(emptyList()).also { belgeOnbellek[ilan.id] = it }
+    }
+    private val belgeOnbellek = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
 
     fun goruldu(id: String) = ayarlar.guncelle { it.copy(goruldu = (it.goruldu + id).toList().takeLast(2000).toSet()) }
 

@@ -10,6 +10,7 @@ interface Gezgin {
     fun hakkinda()
     fun bildirimIlleri()
     fun tercih()
+    fun karsilastir()
     fun giris()
     fun kayit()
     fun ilanlarSekmesi()

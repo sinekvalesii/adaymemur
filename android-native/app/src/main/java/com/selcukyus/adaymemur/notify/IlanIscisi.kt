@@ -33,7 +33,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Arka planda ilan listesini kontrol eder:
  *  - Pro: profile/takibe uyan yeni ilan çıktığı anda bildirim; başvurusu açılmamış ilanlar açılınca bildirim
- *  - Ücretsiz: her akşam 19:00'dan sonra günün yeni ilanlarının özeti
+ *  - Ücretsiz: her akşam 19:00'dan sonra günün yeni ilanlarının özeti; takip edilen kurumun yeni ilanı anında
+ *  - Pro: kaydedilen/başvurulacak ilanlara son başvuru hatırlatması (3 gün kala, son gün)
  */
 class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
@@ -53,6 +54,38 @@ class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             return Result.success()
         }
         val yeniler = yanit.ilanlar.filter { it.id !in bilinen && it.duyuru == null && (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }
+
+        var hatir = ayar.hatirlatilan
+        // Kurum takibi (ücretsiz 1 kurum, Pro sınırsız): kurumun yeni ilanı anında bildirilir.
+        // Pro'da kurum eşleşmesi aşağıdaki "ilgili" bildirimine dahil.
+        if (!pro && ayar.kurumlar.isNotEmpty()) {
+            yeniler.filter { Takipler.kurumEslesir(it, ayar.kurumlar) && "k|${it.id}" !in hatir }.take(3).forEach { i ->
+                goster(applicationContext, ("kurum" + i.id).hashCode(), "Takip ettiğin kurumdan yeni ilan", "${i.kurum}: ${i.baslik}", i.id)
+                hatir = hatir + "k|${i.id}"
+            }
+        }
+        // Pro: kaydedilen / başvurulacak ilanlar için son başvuru hatırlatması (3 gün kala ve son gün, 09:00 sonrası)
+        if (pro && LocalTime.now().hour >= 9) {
+            val bitmis = setOf("basvurdum", "sonuc", "kazandim", "olmadi")
+            val canli = yanit.ilanlar.associateBy { it.id }
+            val adaylar = (Depo.kayitlar.deger.keys + ayar.basvuru.filterValues { it.d == "plan" }.keys)
+                .filter { ayar.basvuru[it]?.d !in bitmis }
+                .mapNotNull { id -> canli[id] ?: Depo.kayitlar.deger[id]?.ilan }
+                .filter { it.duyuru == null }
+            adaylar.forEach { i ->
+                val k = Bicim.kalanGun(i.sonBasvuru) ?: return@forEach
+                val tur = when (k) { 0 -> "SON"; 3 -> "UC"; else -> return@forEach }
+                val anahtar = "${i.id}|$tur|${i.sonBasvuru}"
+                if (anahtar in hatir) return@forEach
+                goster(
+                    applicationContext, ("hatir" + anahtar).hashCode(),
+                    if (tur == "SON") "⏰ Son gün bugün: ${i.kurum.ifEmpty { i.baslik }}" else "⏰ Son başvuruya 3 gün: ${i.kurum.ifEmpty { i.baslik }}",
+                    "${i.baslik} · Son başvuru ${Bicim.uzun(i.sonBasvuru!!)}", i.id,
+                )
+                hatir = hatir + anahtar
+            }
+        }
+        if (hatir != ayar.hatirlatilan) Depo.ayarlar.guncelle { it.copy(hatirlatilan = hatir.toList().takeLast(600).toSet()) }
 
         if (pro) {
             val profil = Depo.profil.deger

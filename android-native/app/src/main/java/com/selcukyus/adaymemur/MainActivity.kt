@@ -138,6 +138,7 @@ private class NavGezgin(private val nav: NavHostController, private val sekmeSec
     override fun hakkinda() = nav.navigate("hakkinda")
     override fun bildirimIlleri() = nav.navigate("bildirim-illeri")
     override fun tercih() = nav.navigate("tercih") { launchSingleTop = true }
+    override fun karsilastir() = nav.navigate("karsilastir") { launchSingleTop = true }
     override fun giris() = nav.navigate("giris") { launchSingleTop = true }
     override fun kayit() = nav.navigate("kayit") { launchSingleTop = true }
     override fun ilanlarSekmesi() = sekmeSec(0)
@@ -149,7 +150,7 @@ private data class Sekme(val ad: String, val ikon: ImageVector)
 private val SEKMELER = listOf(
     Sekme("İlanlar", Icons.AutoMirrored.Outlined.List),
     Sekme("Bana Uygun", Icons.Outlined.TrackChanges),
-    Sekme("Kaydedilen", Icons.Outlined.BookmarkBorder),
+    Sekme("Panelim", Icons.Outlined.BookmarkBorder),
     Sekme("Hesap", Icons.Outlined.PersonOutline),
 )
 
@@ -223,6 +224,7 @@ private fun Uygulama(bekleyenIlan: MutableStateFlow<String?>, bekleyenSekme: Mut
             }
             composable("ilan/{id}") { DetayEkrani(it.arguments?.getString("id").orEmpty(), git, bildir) }
             composable("filtre") { FiltreEkrani(git) }
+            composable("karsilastir") { com.selcukyus.adaymemur.ui.screens.KarsilastirEkrani(git) }
             composable("pro") { ProEkrani(git) }
             composable("profil") { ProfilEkrani(git, bildir) }
             composable("gundem") { GundemEkrani(git) }

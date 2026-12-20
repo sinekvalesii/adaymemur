@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Shield
@@ -238,6 +239,17 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
                     Bilgi(Icons.Outlined.Description, "Bölüm", when (ilan.bolumSarti) { "yok" -> "Bölüm şartı yok"; "var" -> "Belirli bölümler"; else -> "İlan metninde" }, Modifier.weight(1f))
                     Bilgi(Icons.Outlined.Place, "Kadro yeri", ilKonum(ilan), Modifier.weight(1f))
                 }
+                val ekler = listOfNotNull(
+                    ilan.yasUst?.let { "Yaş sınırı" to "$it yaşından küçük" },
+                    ilan.ehliyet.takeIf { it.isNotEmpty() }?.let { "Sürücü belgesi" to "${it.joinToString()} sınıfı" },
+                    ilan.kpssYil.takeIf { it.isNotEmpty() }?.let { "KPSS yılı" to it.joinToString(" / ") },
+                )
+                ekler.chunked(2).forEach { ikili ->
+                    Row {
+                        ikili.forEach { (e, d) -> Bilgi(Icons.Outlined.Info, e, d, Modifier.weight(1f)) }
+                        if (ikili.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
 
             if (ilan.duyuru == null) Box(Modifier.padding(top = 24.dp)) { Fosforlu("Bu ilan sana uygun mu?", 18) }
@@ -248,11 +260,11 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
                         Yazi("Pro ile anında öğren", Modifier.weight(1f), agirlik = FontWeight.Bold)
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.ink3)
                     }
-                    Yazi("Öğrenim düzeyin, bölümün, KPSS puanın ve il tercihin bu ilanın şartlarıyla tek tek karşılaştırılır.", Modifier.padding(top = 8.dp), boyut = 14, renk = p.ink2)
+                    Yazi("Öğrenim düzeyin, bölümün, KPSS puanın ve yılın, yaşın, sürücü belgen ve il tercihin bu ilanın şartlarıyla tek tek karşılaştırılır.", Modifier.padding(top = 8.dp), boyut = 14, renk = p.ink2)
                 }
                 !profil.tamamlandi -> Kart(Modifier.padding(top = 12.dp).fillMaxWidth(), onClick = git::profil) {
                     Yazi("Önce profilini tamamla", agirlik = FontWeight.Bold)
-                    Yazi("Öğrenim, bölüm ve KPSS puanını gir; uygunluk hesaplansın.", boyut = 14, renk = p.ink2)
+                    Yazi("Öğrenim, bölüm, KPSS puanı, doğum yılı ve sürücü belgeni gir; uygunluk hesaplansın.", boyut = 14, renk = p.ink2)
                 }
                 u != null -> Kart(Modifier.padding(top = 12.dp).fillMaxWidth()) {
                     when (u.durum) {
@@ -275,6 +287,7 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
                 }
             }
 
+            if (ilan.duyuru == null) BasvuruAraclari(ilan, pro, metinYuklendi, git, bildir)
             if (ilan.duyuru == null) TakipKartlari(ilan, pro, git::pro, bildir)
 
             if (ilan.unvanlar.isNotEmpty()) {

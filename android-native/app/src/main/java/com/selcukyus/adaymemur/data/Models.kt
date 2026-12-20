@@ -45,6 +45,11 @@ data class Ilan(
     val duyuru: String? = null,
     /** Asıl ilana eklenmiş iptal / düzeltme duyuruları. */
     val duyurular: List<IlanDuyurusu> = emptyList(),
+    /** Ek şartlar (ilan metninden çıkarılır) */
+    val yasUst: Int? = null,
+    val yasAlt: Int? = null,
+    val ehliyet: List<String> = emptyList(),
+    val kpssYil: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -56,7 +61,7 @@ data class IlanlarYanit(
 )
 
 @Serializable
-data class IlanMetni(val id: String, val metin: String)
+data class IlanMetni(val id: String, val metin: String, val belgeler: List<String> = emptyList())
 
 @Serializable
 data class TakvimOgesi(
@@ -97,6 +102,11 @@ data class Profil(
     val bolum: String = "",
     val puanlar: Map<String, Double> = emptyMap(),
     val iller: List<String> = emptyList(),
+    /** Yalnızca yaş sınırı kontrolü için doğum yılı (tam tarih tutulmaz) */
+    val dogumYili: Int? = null,
+    val kpssYili: Int? = null,
+    val ehliyet: List<String> = emptyList(),
+    val sertifikalar: String = "",
     val tamamlandi: Boolean = false,
 )
 
@@ -133,7 +143,20 @@ data class Ayarlar(
     val epostaToken: String = "",
     /** KPSS tercih asistanı: tercih listem (dönem|kod), en fazla 30 */
     val tercihListesi: List<String> = emptyList(),
+    /** Başvuru paneli: ilanId → durum (plan, basvurdum, sonuc, kazandim, olmadi) */
+    val basvuru: Map<String, BasvuruDurumu> = emptyMap(),
+    /** Takip edilen kurumlar (ücretsiz 1, Pro sınırsız) */
+    val kurumlar: List<String> = emptyList(),
+    /** Karşılaştırma listesi (ücretsiz 2, Pro 3) */
+    val karsilastir: List<String> = emptyList(),
+    /** Hazırlık listesi: ilanId → işaretlenen belge sıraları */
+    val hazirlik: Map<String, List<Int>> = emptyMap(),
+    /** Pro: gönderilmiş son başvuru hatırlatmaları (ilanId|tür) */
+    val hatirlatilan: Set<String> = emptySet(),
 )
+
+@Serializable
+data class BasvuruDurumu(val d: String, val t: String = "")
 
 @Serializable
 data class Takip(

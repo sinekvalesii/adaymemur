@@ -31,9 +31,16 @@ object Takipler {
         return true
     }
 
+    fun kurumEslesir(i: Ilan, kurumlar: List<String>): Boolean {
+        if (i.duyuru != null || i.kurum.isBlank()) return false
+        val k = Bicim.katla(i.kurum)
+        return kurumlar.any { Bicim.katla(it).let { t -> t.isNotEmpty() && k.contains(t) } }
+    }
+
     /** Pro kullanıcıya bu ilan bildirilmeli mi? Profil uygunluğu veya takip eşleşmesi. */
     fun ilgili(i: Ilan, p: Profil, a: Ayarlar): Boolean {
         val iller = p.iller.ifEmpty { a.bildirimIlleri }
+        if (kurumEslesir(i, a.kurumlar)) return true
         if (a.takipler.any { eslesir(it, i, iller) }) return true
         if (p.tamamlandi) return Uygunluk.hesapla(i, p).durum != Durum.DEGIL
         return a.takipler.isEmpty() && (a.bildirimIlleri.isEmpty() || i.iller.isEmpty() || i.iller.any { it in a.bildirimIlleri })

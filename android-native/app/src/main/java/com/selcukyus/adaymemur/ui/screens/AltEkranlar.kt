@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TrackChanges
@@ -233,6 +234,23 @@ fun ProfilFormu(p0: Profil, degisti: (Profil) -> Unit) {
                 }
             }
         }
+        Baslik("KPSS sınav yılın", "İlan belirli bir yılın puanını istiyorsa karşılaştırılır.")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val buYil = java.time.LocalDate.now().year
+            (0..3).map { buYil - it }.forEach { y -> Cip("$y", p0.kpssYili == y) { degisti(p0.copy(kpssYili = if (p0.kpssYili == y) null else y)) } }
+        }
+        Baslik("Ek bilgiler", "Yaş sınırı, sürücü belgesi ve sertifika şartları için. Doğum yılın yalnızca yaş sınırı kontrolünde kullanılır.")
+        var dyYazi by remember { mutableStateOf(p0.dogumYili?.toString().orEmpty()) }
+        Girdi(dyYazi, { t ->
+            dyYazi = t.filter { it.isDigit() }.take(4)
+            val y = dyYazi.toIntOrNull()
+            degisti(p0.copy(dogumYili = y?.takeIf { it in 1950..2010 }))
+        }, etiket = "Doğum yılı", ipucu = "Ör. 1999", klavye = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Yazi("Sürücü belgem", Modifier.padding(top = 8.dp), boyut = 14, agirlik = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Sabitler.EHLIYETLER.forEach { e -> Cip(e, e in p0.ehliyet, kucuk = true) { degisti(p0.copy(ehliyet = p0.ehliyet.degistir(e))) } }
+        }
+        Girdi(p0.sertifikalar, { degisti(p0.copy(sertifikalar = it.take(200))) }, Modifier.padding(top = 8.dp), etiket = "Sertifikalarım", ipucu = "Ör. SRC, Özel güvenlik kimlik kartı (virgülle ayır)")
         Baslik("Çalışmak istediğin iller", "Boş bırakırsan tüm Türkiye’deki ilanlar değerlendirilir.")
         IlSecici(p0.iller, ilAra, { ilAra = it }) { k -> degisti(p0.copy(iller = p0.iller.degistir(k))) }
     }
@@ -243,9 +261,9 @@ fun ProfilEkrani(git: Gezgin, bildir: (String) -> Unit) {
     val mevcut by Depo.profil.akis.collectAsState()
     var p by remember { mutableStateOf(mevcut) }
     Column(Modifier.fillMaxSize().background(T.p.paper)) {
-        AltBaslik("Öğrenim ve KPSS bilgilerim", git::geri)
+        AltBaslik("Profilim ve şartlarım", git::geri)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Yazi("Bu bilgiler yalnızca cihazında saklanır ve ilanlarla eşleştirme için kullanılır.", renk = T.p.ink2)
+            Yazi("Bu bilgiler cihazında saklanır ve yalnızca ilanlarla eşleştirme için kullanılır. Hesabınla giriş yaptıysan cihazların arasında eşitlenir.", renk = T.p.ink2)
             ProfilFormu(p) { p = it }
             Spacer(Modifier.height(24.dp))
         }
@@ -333,7 +351,10 @@ fun ProEkrani(git: Gezgin) {
     val sec: Paket? = paketler?.firstOrNull { it.urunId == secili }
     val avantajlar = listOf(
         Triple(Icons.Outlined.TrackChanges, "KPSS tercih asistanı", "Puanınla önceki yerleştirmelerde girilebilen tüm kadrolar ve 30 tercihlik liste."),
-        Triple(Icons.Outlined.TrackChanges, "Sana özel ilan listesi", "Öğrenim, bölüm, KPSS puanı ve il tercihine göre başvurabileceğin ilanlar; her biri için neden uygun olduğu."),
+        Triple(Icons.Outlined.TrackChanges, "Sana özel ilan listesi", "Öğrenim, bölüm, KPSS puanı ve yılı, yaş sınırı, sürücü belgesi, sertifika ve il tercihine göre başvurabileceğin ilanlar; her biri için nedeni."),
+        Triple(Icons.Outlined.Schedule, "Son başvuru hatırlatması", "Kaydettiğin ve başvuracağın ilanlar için 3 gün kala ve son gün bildirim."),
+        Triple(Icons.Outlined.CalendarMonth, "Toplu takvim aktarımı", "Tüm son başvuru tarihlerini alarmlarıyla tek dosyada takvimine aktar."),
+        Triple(Icons.Outlined.TrackChanges, "Sınırsız kurum takibi ve 3’lü karşılaştırma", "Ücretsiz planda 1 kurum ve 2 ilan; Pro’da sınırsız kurum ve 3 ilan yan yana."),
         Triple(Icons.Outlined.NotificationsNone, "Anında bildirim ve e-posta", "Sana uygun ilan yayına girer girmez bildirim ve e-posta. Ücretsiz planda günlük özet gelir."),
         Triple(Icons.Outlined.Schedule, "Başvuru açılınca haber", "Başvurusu henüz açılmamış ilan, başvurular açıldığı anda bildirilir."),
         Triple(Icons.Outlined.TrackChanges, "Benzer ilan takibi", "Bir ilandaki unvanları takip et; benzer ilanlar çıkınca haber al."),

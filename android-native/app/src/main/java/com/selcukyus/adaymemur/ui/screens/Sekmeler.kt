@@ -177,28 +177,32 @@ fun KayitliEkrani(git: Gezgin, bildir: (String) -> Unit) {
     val p = T.p
     val kayitlar by Depo.kayitlar.akis.collectAsState()
     val ilanlar by Depo.ilanlar.collectAsState()
+    val ayar by Depo.ayarlar.akis.collectAsState()
     val pro by Pro.pro.collectAsState()
+    var filtre by remember { mutableStateOf<String?>(null) }
     val hepsi = remember(kayitlar, ilanlar) {
         val canli = ilanlar.associateBy { it.id }
         kayitlar.values.map { canli[it.ilan.id] ?: it.ilan }
     }
-    val aktif = hepsi.filter { (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }.sortedBy { it.sonBasvuru ?: "9" }
-    val biten = hepsi.filter { (Bicim.kalanGun(it.sonBasvuru) ?: 0) < 0 }
+    val gorunen = if (filtre == null) hepsi else hepsi.filter { ayar.basvuru[it.id]?.d == filtre }
+    val aktif = gorunen.filter { (Bicim.kalanGun(it.sonBasvuru) ?: 0) >= 0 }.sortedBy { it.sonBasvuru ?: "9" }
+    val biten = gorunen.filter { (Bicim.kalanGun(it.sonBasvuru) ?: 0) < 0 }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             SekmeBasligi(
-                "Kaydedilenler",
+                "Başvuru panelim",
                 when {
-                    hepsi.isEmpty() -> "Takip ettiğin ilanlar"
+                    hepsi.isEmpty() -> "Kaydettiğin ve başvurduğun ilanlar"
                     pro -> "${hepsi.size} ilan · son başvuruya göre sıralı"
                     else -> "${hepsi.size}/${BuildConfig.UCRETSIZ_KAYIT_LIMITI} ilan kaydedildi"
                 },
             )
         }
+        item { PanelUstu(hepsi, pro, filtre, { filtre = it }, git, bildir) }
         if (hepsi.isEmpty()) {
             item {
-                Bos(Icons.Outlined.BookmarkBorder, "Henüz ilan kaydetmedin", "İlan kartındaki işarete dokun; son başvuru tarihleri burada sıralansın.") {
+                Bos(Icons.Outlined.BookmarkBorder, "Henüz ilan kaydetmedin", "İlanı kaydet ya da detayında başvuru durumunu işaretle; son başvuru takvimin burada oluşsun.") {
                     Buton("İlanlara göz at", git::ilanlarSekmesi, Modifier.fillMaxWidth(), tur = ButonTur.IKINCIL)
                 }
             }
@@ -207,7 +211,10 @@ fun KayitliEkrani(git: Gezgin, bildir: (String) -> Unit) {
             if (liste.isNotEmpty()) {
                 item { Yazi(baslik, Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), boyut = 12, agirlik = FontWeight.Bold, renk = p.ink3) }
                 items(liste, key = { it.id }) { ilan ->
-                    IlanKarti(ilan, true, { kaydet(ilan, pro, bildir, git) }, { git.ilan(ilan.id) }, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+                    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+                        IlanKarti(ilan, true, { kaydet(ilan, pro, bildir, git) }, { git.ilan(ilan.id) })
+                        if (ayar.basvuru.containsKey(ilan.id)) Box(Modifier.padding(top = 6.dp, start = 4.dp)) { DurumRozeti(ilan.id) }
+                    }
                 }
             }
         }

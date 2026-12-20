@@ -85,6 +85,37 @@ object Uygunluk {
             }
         }
 
+        // --- Ek şartlar: yaş, sürücü belgesi, KPSS yılı, sertifika ---
+        p.dogumYili?.let { dy ->
+            val yas = java.time.LocalDate.now().year - dy // ilan tarihinde ±1 olabilir
+            ilan.yasUst?.let { ust ->
+                g += when {
+                    yas - 1 > ust -> Gerekce(Kontrol.HAYIR, "Yaş sınırı: en fazla $ust (sen ~$yas)")
+                    yas > ust || yas == ust -> Gerekce(Kontrol.BELIRSIZ, "Yaş sınırı $ust; doğum tarihine göre sınırda olabilirsin")
+                    else -> Gerekce(Kontrol.EVET, "Yaş sınırı $ust: uygun")
+                }
+            }
+            ilan.yasAlt?.let { alt -> if (yas < alt) g += Gerekce(Kontrol.HAYIR, "En az $alt yaşında olmak gerekiyor") }
+        }
+        if (ilan.ehliyet.isNotEmpty()) {
+            val benim = p.ehliyet.toSet()
+            val olan = ilan.ehliyet.filter { it in benim }
+            g += when {
+                olan.isNotEmpty() -> Gerekce(Kontrol.EVET, "${olan.joinToString()} sınıfı sürücü belgen var")
+                else -> Gerekce(Kontrol.BELIRSIZ, "İlanda ${ilan.ehliyet.joinToString()} sınıfı sürücü belgesi geçiyor")
+            }
+        }
+        val ky = p.kpssYili
+        if (ky != null && ilan.kpssYil.isNotEmpty() && ilan.kpssGerekli != false) {
+            g += if (ky in ilan.kpssYil) Gerekce(Kontrol.EVET, "$ky KPSS puanın geçerli")
+            else Gerekce(Kontrol.BELIRSIZ, "İlan ${ilan.kpssYil.joinToString(" / ")} KPSS puanı istiyor; seninki $ky")
+        }
+        val serler = p.sertifikalar.split(',').map { Bicim.katla(it).trim() }.filter { it.length >= 3 }
+        if (serler.isNotEmpty() && detay != null) {
+            val m = Bicim.katla(detay)
+            serler.filter { it in m }.take(3).forEach { g += Gerekce(Kontrol.EVET, "Belgen ilanda geçiyor: ${it.uppercase()}") }
+        }
+
         val hayir = g.count { it.sonuc == Kontrol.HAYIR }
         val belirsiz = g.count { it.sonuc == Kontrol.BELIRSIZ }
         val evet = g.count { it.sonuc == Kontrol.EVET }

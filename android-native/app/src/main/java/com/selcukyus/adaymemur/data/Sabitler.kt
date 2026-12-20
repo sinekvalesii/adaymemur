@@ -44,4 +44,14 @@ object Sabitler {
     )
 
     val KAYNAK_ADI = mapOf("kariyerkapisi" to "Kariyer Kapısı", "ilangov" to "ilan.gov.tr", "iskur" to "İŞKUR")
+
+    val DURUM_ADI = linkedMapOf(
+        "plan" to "Başvuracağım", "basvurdum" to "Başvurdum", "sonuc" to "Sonuç bekleniyor",
+        "kazandim" to "Kazandım 🎉", "olmadi" to "Olmadı",
+    )
+    val EHLIYETLER = listOf("A", "B", "C", "CE", "D", "D1")
+
+    const val UCRETSIZ_KURUM = 1
+    const val UCRETSIZ_KARSILASTIR = 2
+    const val PRO_KARSILASTIR = 3
 }

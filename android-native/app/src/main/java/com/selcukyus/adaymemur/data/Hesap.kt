@@ -72,7 +72,7 @@ object Hesap {
         _oturum.value = prefs.getString("oturum", null)?.let { runCatching { json.decodeFromString(Oturum.serializer(), it) }.getOrNull() }
         // Profil veya takipler değişince buluta yaz
         kapsam.launch {
-            combine(Depo.profil.akis, Depo.ayarlar.akis, com.selcukyus.adaymemur.billing.Pro.pro) { p, a, pro -> listOf(p, a.takipler, a.acilisTakip.keys, a.bildirim, a.bildirimIlleri, pro) }
+            combine(Depo.profil.akis, Depo.ayarlar.akis, com.selcukyus.adaymemur.billing.Pro.pro) { p, a, pro -> listOf(p, a.takipler, a.acilisTakip.keys, a.bildirim, a.bildirimIlleri, a.kurumlar, a.basvuru, pro) }
                 .debounce(1500).collect {
                     com.selcukyus.adaymemur.notify.Cihaz.guncelle(context.applicationContext)
                     if (ilkGecti && _oturum.value != null) runCatching { profilYaz() }
@@ -220,6 +220,12 @@ object Hesap {
                 }
             })
             put("acilis", buildJsonArray { a.acilisTakip.keys.forEach { add(JsonPrimitive(it)) } })
+            p.dogumYili?.let { put("dogumYili", it) }
+            p.kpssYili?.let { put("kpssYili", it) }
+            put("ehliyet", buildJsonArray { p.ehliyet.forEach { add(JsonPrimitive(it)) } })
+            put("sertifikalar", p.sertifikalar)
+            put("kurumlar", buildJsonArray { a.kurumlar.forEach { add(JsonPrimitive(it)) } })
+            put("basvuru", buildJsonObject { a.basvuru.forEach { (id, b) -> put(id, buildJsonObject { put("d", b.d); put("t", b.t) }) } })
         }
     }
 
@@ -247,6 +253,18 @@ object Hesap {
         val puanlar = (p["puanlar"] as? JsonObject)?.mapNotNull { (k, v) -> v.jsonPrimitive.doubleOrNull?.let { k to it } }?.toMap().orEmpty()
         val iller = (p["iller"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
         val bolum = p["bolum"]?.jsonPrimitive?.content.orEmpty()
+        val dyil = p["dogumYili"]?.jsonPrimitive?.content?.toIntOrNull()
+        val kyil = p["kpssYili"]?.jsonPrimitive?.content?.toIntOrNull()
+        val ehl = (p["ehliyet"] as? JsonArray)?.map { it.jsonPrimitive.content }
+        val ser = p["sertifikalar"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
+        Depo.profil.guncelle { it.copy(dogumYili = dyil ?: it.dogumYili, kpssYili = kyil ?: it.kpssYili, ehliyet = ehl ?: it.ehliyet, sertifikalar = ser ?: it.sertifikalar) }
+        val kurumlar = (p["kurumlar"] as? JsonArray)?.map { it.jsonPrimitive.content }
+        val basvuru = (p["basvuru"] as? JsonObject)?.mapNotNull { (id, v) ->
+            val o = v as? JsonObject ?: return@mapNotNull null
+            val d = o["d"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            id to BasvuruDurumu(d, o["t"]?.jsonPrimitive?.content.orEmpty())
+        }?.toMap()
+        Depo.ayarlar.guncelle { a -> a.copy(kurumlar = kurumlar ?: a.kurumlar, basvuru = if (basvuru != null) a.basvuru + basvuru else a.basvuru) }
         if (egitim != null || puanlar.isNotEmpty() || iller.isNotEmpty()) {
             Depo.profil.guncelle { it.copy(egitim = egitim ?: it.egitim, bolum = bolum.ifBlank { it.bolum }, puanlar = puanlar.ifEmpty { it.puanlar }, iller = iller, tamamlandi = true) }
         }
