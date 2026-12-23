@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         testKisayollari(intent)
-        bekleyenIlan.value = intent?.getStringExtra("ilanId")
+        bekleyenIlan.value = intent?.getStringExtra("ilanId") ?: baglantidanIlan(intent)
         com.selcukyus.adaymemur.review.Degerlendirme.acildi(this)
         com.selcukyus.adaymemur.review.Degerlendirme.aktivite = java.lang.ref.WeakReference(this)
         lifecycleScope.launch {
@@ -117,10 +117,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** https://adaymemur.com.tr/ilan/{id}.html → {id} */
+    private fun baglantidanIlan(i: Intent?): String? {
+        val u = i?.data ?: return null
+        if (u.host != "adaymemur.com.tr") return null
+        val s = u.lastPathSegment ?: return null
+        return s.removeSuffix(".html").takeIf { u.path.orEmpty().startsWith("/ilan/") && it.matches(Regex("[A-Za-z0-9-]{3,80}")) }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         testKisayollari(intent)
-        intent.getStringExtra("ilanId")?.let { bekleyenIlan.value = it }
+        (intent.getStringExtra("ilanId") ?: baglantidanIlan(intent))?.let { bekleyenIlan.value = it }
     }
 
     override fun onResume() {
