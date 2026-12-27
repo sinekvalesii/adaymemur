@@ -42,7 +42,12 @@ object Cihaz {
     fun kaydet(ctx: Context, token: String) = runCatching {
         Depo.baslat(ctx)
         val p = Depo.profil.deger; val a = Depo.ayarlar.deger
-        val profil = buildJsonObject {
+        // Gizlilik: sunucu yalnızca Pro kullanıcıya anlık bildirim gönderir. Pro değilse ya da bildirim kapalıysa
+        // cihaz hiç kaydedilmez; daha önce kaydedildiyse profil bilgisi sunucudaki kayıttan silinir.
+        val etkin = Pro.pro.value && a.bildirim
+        val tercih = ctx.getSharedPreferences("aday_memur_cihaz", Context.MODE_PRIVATE)
+        if (!etkin && !tercih.getBoolean("kayitli", true)) return@runCatching
+        val profil = if (!etkin) buildJsonObject { put("kaynak", "android") } else buildJsonObject {
             p.egitim?.let { put("egitim", it) }
             put("bolum", p.bolum)
             put("puanlar", buildJsonObject { p.puanlar.forEach { (k, v) -> put(k, v) } })
@@ -54,16 +59,19 @@ object Cihaz {
                 }) }
             })
             put("acilis", buildJsonArray { a.acilisTakip.keys.forEach { add(JsonPrimitive(it)) } })
+            put("kurumlar", buildJsonArray { a.kurumlar.forEach { add(JsonPrimitive(it)) } })
+            p.dogumYili?.let { put("dogumYili", it) }
             put("kaynak", "android")
         }
         val govde = buildJsonObject {
-            put("p_token", token); put("p_profil", profil); put("p_pro", Pro.pro.value && a.bildirim)
+            put("p_token", token); put("p_profil", profil); put("p_pro", etkin)
         }
         val c = URL("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/cihaz_kaydet").openConnection() as HttpURLConnection
         c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15000; c.readTimeout = 15000
         c.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
         c.setRequestProperty("Content-Type", "application/json")
         c.outputStream.use { it.write(govde.toString().toByteArray()) }
-        c.responseCode; c.disconnect()
+        val tamam = c.responseCode in 200..299; c.disconnect()
+        if (tamam) tercih.edit().putBoolean("kayitli", etkin).apply()
     }
 }

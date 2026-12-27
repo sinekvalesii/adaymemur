@@ -2,8 +2,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="aday_memur_hesap.xml" />
+        <exclude domain="sharedpref" path="aday_memur_cihaz.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="aday_memur_hesap.xml" />
+        <exclude domain="sharedpref" path="aday_memur_cihaz.xml" />
     </device-transfer>
 </data-extraction-rules>

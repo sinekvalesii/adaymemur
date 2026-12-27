@@ -90,8 +90,8 @@ object Uygunluk {
             val yas = java.time.LocalDate.now().year - dy // ilan tarihinde ±1 olabilir
             ilan.yasUst?.let { ust ->
                 g += when {
-                    yas - 1 > ust -> Gerekce(Kontrol.HAYIR, "Yaş sınırı: en fazla $ust (sen ~$yas)")
-                    yas > ust || yas == ust -> Gerekce(Kontrol.BELIRSIZ, "Yaş sınırı $ust; doğum tarihine göre sınırda olabilirsin")
+                    yas > ust -> Gerekce(Kontrol.HAYIR, "Yaş sınırı: $ust yaşını doldurmamış olmak (sen ~$yas)")
+                    yas >= ust - 1 -> Gerekce(Kontrol.BELIRSIZ, "Yaş sınırı $ust; doğum tarihine göre sınırda olabilirsin")
                     else -> Gerekce(Kontrol.EVET, "Yaş sınırı $ust: uygun")
                 }
             }
