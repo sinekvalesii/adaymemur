@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,7 +80,12 @@ object Hesap {
                     ilkGecti = true
                 }
         }
-        kapsam.launch { if (_oturum.value != null) runCatching { profilCek() } }
+        kapsam.launch {
+            if (_oturum.value != null) runCatching { profilCek() }
+            // Kayıtlı ilanlar siteyle eşitlenir: kayıt değişince ya da ilan listesi yüklenince
+            combine(Depo.kayitlar.akis, Depo.ilanlar, _oturum) { k, i, o -> Triple(k.keys, i.size, o?.id) }
+                .distinctUntilChanged().debounce(1500).collect { if (it.third != null) runCatching { kayitEsitle() } }
+        }
     }
 
     private fun kaydet(o: Oturum?) {
@@ -172,14 +178,14 @@ object Hesap {
 
     suspend fun cikisYap() = withContext(Dispatchers.IO) {
         runCatching { istek("POST", "$AUTH/logout", token = token()) }
-        kaydet(null)
+        kaydet(null); esitlemeSifirla()
     }
 
     /** Hesabı ve tüm verilerini kalıcı olarak siler (sunucuda hesap_sil fonksiyonu). */
     suspend fun hesabiSil() = withContext(Dispatchers.IO) {
         val (kod, g) = istek("POST", "$REST/rpc/hesap_sil", buildJsonObject { }, token = token())
         if (kod !in 200..299) throw Hata(hataMetni(g))
-        kaydet(null)
+        kaydet(null); esitlemeSifirla()
     }
 
     suspend fun bilgileriGuncelle(ad: String, soyad: String, telefon: String) = withContext(Dispatchers.IO) {
@@ -238,7 +244,36 @@ object Hesap {
         istek("POST", "$REST/profiller", g, token(), "resolution=merge-duplicates,return=minimal")
     }
 
-    fun profilYaz() { if (_oturum.value != null) satirGuncelle(buildJsonObject { put("profil", profilJson()) }) }
+    fun profilYaz() {
+        if (_oturum.value == null) return
+        val gonderilen = Depo.ayarlar.deger.basvuru
+        satirGuncelle(buildJsonObject { put("profil", profilJson()) })
+        Depo.ayarlar.guncelle { it.copy(basvuruTaban = gonderilen) }
+    }
+
+    private val kayitKilidi = Any()
+
+    /** Kayıtlı ilanları hesapla (ve dolayısıyla internet sitesiyle) iki yönlü eşitler. */
+    fun kayitEsitle() = synchronized(kayitKilidi) {
+        val o = _oturum.value ?: return
+        val (kod, g) = istek("GET", "$REST/profiller?id=eq.${o.id}&select=kayit", token = token())
+        if (kod !in 200..299) return
+        val satir = runCatching { json.parseToJsonElement(g).jsonArray.firstOrNull()?.jsonObject }.getOrNull() ?: return
+        val bulut = (satir["kayit"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
+        val a = Depo.ayarlar.deger
+        val yerel = Depo.kayitlar.deger.keys.toSet()
+        val sonuc = Esitleme.kayit(bulut, yerel, a.kayitTaban, a.kayitBekleyen)
+        if (sonuc != bulut) satirGuncelle(buildJsonObject { put("kayit", buildJsonArray { sonuc.forEach { add(JsonPrimitive(it)) } }) })
+        val yeni = (sonuc - yerel).mapNotNull { id -> Depo.ilan(id) }
+        val silinecek = yerel - sonuc.toSet()
+        // Önce taban yazılır: aşağıdaki yerel değişiklik yeniden "eklendi/silindi" sayılmasın
+        Depo.ayarlar.guncelle { it.copy(kayitTaban = sonuc.toSet(), kayitBekleyen = (sonuc - yerel - yeni.map { i -> i.id }.toSet()).toSet()) }
+        if (yeni.isNotEmpty() || silinecek.isNotEmpty())
+            Depo.kayitlar.guncelle { k -> k - silinecek + yeni.associate { it.id to Kayit(it, System.currentTimeMillis()) } }
+    }
+
+    /** Hesaptan çıkınca eşitleme geçmişi sıfırlanır; başka hesapla girilirse silme bilgisi ona taşınmaz. */
+    private fun esitlemeSifirla() = Depo.ayarlar.guncelle { it.copy(kayitTaban = null, kayitBekleyen = emptySet(), basvuruTaban = null) }
 
     /** Buluttaki profili cihaza alır. Satır yoksa false. */
     fun profilCek(): Boolean {
@@ -264,7 +299,7 @@ object Hesap {
             val d = o["d"]?.jsonPrimitive?.content ?: return@mapNotNull null
             id to BasvuruDurumu(d, o["t"]?.jsonPrimitive?.content.orEmpty())
         }?.toMap()
-        Depo.ayarlar.guncelle { a -> a.copy(kurumlar = kurumlar ?: a.kurumlar, basvuru = if (basvuru != null) a.basvuru + basvuru else a.basvuru) }
+        Depo.ayarlar.guncelle { a -> a.copy(kurumlar = kurumlar ?: a.kurumlar, basvuru = Esitleme.basvuru(basvuru.orEmpty(), a.basvuru, a.basvuruTaban), basvuruTaban = basvuru.orEmpty()) }
         if (egitim != null || puanlar.isNotEmpty() || iller.isNotEmpty()) {
             Depo.profil.guncelle { it.copy(egitim = egitim ?: it.egitim, bolum = bolum.ifBlank { it.bolum }, puanlar = puanlar.ifEmpty { it.puanlar }, iller = iller, tamamlandi = true) }
         }

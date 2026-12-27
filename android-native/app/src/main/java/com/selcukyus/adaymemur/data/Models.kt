@@ -153,6 +153,12 @@ data class Ayarlar(
     val hazirlik: Map<String, List<Int>> = emptyMap(),
     /** Pro: gönderilmiş son başvuru hatırlatmaları (ilanId|tür) */
     val hatirlatilan: Set<String> = emptySet(),
+    /** Hesap eşitleme: hesaptaki kayıtlı ilanların son bilinen hâli (null = hiç eşitlenmedi) */
+    val kayitTaban: Set<String>? = null,
+    /** Hesapta kayıtlı olup ilan bilgisi henüz bu cihaza inmemiş ilanlar */
+    val kayitBekleyen: Set<String> = emptySet(),
+    /** Başvuru durumlarının hesaptaki son bilinen hâli */
+    val basvuruTaban: Map<String, BasvuruDurumu>? = null,
 )
 
 @Serializable

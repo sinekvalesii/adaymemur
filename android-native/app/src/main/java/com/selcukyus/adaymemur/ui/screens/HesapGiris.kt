@@ -51,8 +51,9 @@ import com.selcukyus.adaymemur.ui.theme.T
 import kotlinx.coroutines.launch
 
 private val TEL = Regex("^(\\+90|0)?5\\d{9}$")
-private fun telDuz(t: String) = "0" + t.replace(Regex("[\\s()-]"), "").replace(Regex("^(\\+90|0)"), "")
-private fun telOk(t: String) = TEL.matches(t.replace(Regex("[\\s()-]"), ""))
+private fun telDuz(t: String) = if (t.isBlank()) "" else "0" + t.replace(Regex("[\\s()-]"), "").replace(Regex("^(\\+90|0)"), "")
+/** Telefon isteğe bağlı: boş ya da geçerli */
+private fun telOk(t: String) = t.isBlank() || TEL.matches(t.replace(Regex("[\\s()-]"), ""))
 private fun epostaOk(e: String) = Regex("^\\S+@\\S+\\.\\S+$").matches(e.trim())
 
 @Composable
@@ -73,7 +74,7 @@ fun GirisEkrani(git: Gezgin, bildir: (String) -> Unit, kayitModu: Boolean = fals
         hata = null; bilgi = null
         if (kayit) {
             if (ad.isBlank() || soyad.isBlank()) { hata = "Ad ve soyad zorunlu."; return }
-            if (!telOk(tel)) { hata = "Telefonu 05xx xxx xx xx biçiminde yaz."; return }
+            if (!telOk(tel)) { hata = "Telefonu 05xx xxx xx xx biçiminde yaz ya da boş bırak."; return }
         }
         if (!epostaOk(eposta)) { hata = "Geçerli bir e-posta adresi yaz."; return }
         if (sifre.length < 6) { hata = "Şifre en az 6 karakter olmalı."; return }
@@ -126,7 +127,7 @@ fun GirisEkrani(git: Gezgin, bildir: (String) -> Unit, kayitModu: Boolean = fals
                         Girdi(ad, { ad = it }, Modifier.weight(1f), etiket = "Ad *", ikon = Icons.Outlined.Person)
                         Girdi(soyad, { soyad = it }, Modifier.weight(1f), etiket = "Soyad *")
                     }
-                    Girdi(tel, { tel = it }, etiket = "Telefon *", ipucu = "05xx xxx xx xx", ikon = Icons.Outlined.Phone, klavye = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                    Girdi(tel, { tel = it }, etiket = "Telefon (isteğe bağlı)", ipucu = "05xx xxx xx xx", ikon = Icons.Outlined.Phone, klavye = KeyboardOptions(keyboardType = KeyboardType.Phone))
                 }
                 Girdi(eposta, { eposta = it }, etiket = "E-posta *", ikon = Icons.Outlined.MailOutline, klavye = KeyboardOptions(keyboardType = KeyboardType.Email))
                 Girdi(sifre, { sifre = it }, etiket = "Şifre *", ipucu = "En az 6 karakter", ikon = Icons.Outlined.Lock, klavye = KeyboardOptions(keyboardType = KeyboardType.Password), sifre = true)
@@ -196,14 +197,14 @@ fun HesapBolumu(git: Gezgin, bildir: (String) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Girdi(ad, { ad = it }, etiket = "Ad")
                     Girdi(soyad, { soyad = it }, etiket = "Soyad")
-                    Girdi(tel, { tel = it }, etiket = "Telefon", klavye = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                    Girdi(tel, { tel = it }, etiket = "Telefon (isteğe bağlı)", klavye = KeyboardOptions(keyboardType = KeyboardType.Phone))
                     hata?.let { Yazi(it, renk = p.bad) }
                 }
             },
             confirmButton = {
                 TextButton({
                     if (ad.isBlank() || soyad.isBlank()) { hata = "Ad ve soyad zorunlu."; return@TextButton }
-                    if (!telOk(tel)) { hata = "Telefonu 05xx xxx xx xx biçiminde yaz."; return@TextButton }
+                    if (!telOk(tel)) { hata = "Telefonu 05xx xxx xx xx biçiminde yaz ya da boş bırak."; return@TextButton }
                     kapsam.launch {
                         runCatching { Hesap.bilgileriGuncelle(ad.trim(), soyad.trim(), telDuz(tel)) }
                             .onSuccess { duzenle = false; bildir("Bilgilerin güncellendi") }
