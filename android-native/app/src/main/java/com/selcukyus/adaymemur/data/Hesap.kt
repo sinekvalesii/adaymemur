@@ -299,7 +299,10 @@ object Hesap {
             val d = o["d"]?.jsonPrimitive?.content ?: return@mapNotNull null
             id to BasvuruDurumu(d, o["t"]?.jsonPrimitive?.content.orEmpty())
         }?.toMap()
-        Depo.ayarlar.guncelle { a -> a.copy(kurumlar = kurumlar ?: a.kurumlar, basvuru = Esitleme.basvuru(basvuru.orEmpty(), a.basvuru, a.basvuruTaban), basvuruTaban = basvuru.orEmpty()) }
+        Depo.ayarlar.guncelle { a -> a.copy(kurumlar = kurumlar ?: a.kurumlar, 
+            // Hesapta alan hiç yoksa (eski sürüm yazmış olabilir) cihazdaki durumlar korunur
+            basvuru = if (basvuru != null) Esitleme.basvuru(basvuru, a.basvuru, a.basvuruTaban) else a.basvuru,
+            basvuruTaban = basvuru ?: a.basvuruTaban) }
         if (egitim != null || puanlar.isNotEmpty() || iller.isNotEmpty()) {
             Depo.profil.guncelle { it.copy(egitim = egitim ?: it.egitim, bolum = bolum.ifBlank { it.bolum }, puanlar = puanlar.ifEmpty { it.puanlar }, iller = iller, tamamlandi = true) }
         }
