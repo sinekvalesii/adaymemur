@@ -77,7 +77,8 @@ fun GirisEkrani(git: Gezgin, bildir: (String) -> Unit, kayitModu: Boolean = fals
             if (!telOk(tel)) { hata = "Telefonu 05xx xxx xx xx biçiminde yaz ya da boş bırak."; return }
         }
         if (!epostaOk(eposta)) { hata = "Geçerli bir e-posta adresi yaz."; return }
-        if (sifre.length < 6) { hata = "Şifre en az 6 karakter olmalı."; return }
+        if (sifre.isEmpty()) { hata = "Şifreni yaz."; return }
+        if (kayit && sifre.length < 8) { hata = "Şifre en az 8 karakter olmalı."; return }
         yukleniyor = true
         kapsam.launch {
             runCatching {

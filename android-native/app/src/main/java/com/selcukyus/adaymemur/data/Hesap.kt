@@ -114,7 +114,7 @@ object Hesap {
         return when {
             m.contains("Invalid login", true) -> "E-posta veya şifre hatalı."
             m.contains("already registered", true) -> "Bu e-postayla zaten hesap var. Giriş yap."
-            m.contains("Password should be", true) -> "Şifre en az 6 karakter olmalı."
+            m.contains("Password should be", true) -> "Şifre çok zayıf: en az 8 karakter olmalı."
             m.contains("rate limit", true) || m.contains("only request this after", true) -> "Çok sık deneme yapıldı. Birkaç dakika sonra tekrar dene."
             m.contains("invalid", true) && m.contains("email", true) -> "Geçerli bir e-posta adresi yaz."
             m.contains("not confirmed", true) -> "E-posta adresin doğrulanmamış."
