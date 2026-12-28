@@ -79,7 +79,7 @@ class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 if (anahtar in hatir) return@forEach
                 goster(
                     applicationContext, ("hatir" + anahtar).hashCode(),
-                    if (tur == "SON") "⏰ Son gün bugün: ${i.kurum.ifEmpty { i.baslik }}" else "⏰ Son başvuruya 3 gün: ${i.kurum.ifEmpty { i.baslik }}",
+                    if (tur == "SON") "Son başvuru bugün" else "Son başvuruya 3 gün kaldı",
                     "${i.baslik} · Son başvuru ${Bicim.uzun(i.sonBasvuru!!)}", i.id,
                 )
                 hatir = hatir + anahtar
@@ -100,7 +100,7 @@ class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     i.sonBasvuru != null -> "Son başvuru ${Bicim.uzun(i.sonBasvuru)}"
                     else -> i.kurum
                 }
-                goster(applicationContext, i.id.hashCode(), "Sana uygun yeni ilan: ${i.baslik}", govde, i.id)
+                goster(applicationContext, i.id.hashCode(), "Sana uygun yeni ilan", "${i.baslik} · $govde", i.id)
                 if (acilmadi) acilis = acilis + (i.id to i.basvuruBaslangic!!)
             }
             if (ilgili.size > 5) goster(applicationContext, 7001, "${ilgili.size} yeni ilan sana uygun", "Tümünü görmek için dokun", null)
@@ -108,8 +108,8 @@ class IlanIscisi(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             val acilan = acilis.filter { (_, bas) -> bas <= bugun }
             acilan.keys.forEach { id ->
                 val i = yanit.ilanlar.firstOrNull { it.id == id } ?: return@forEach
-                goster(applicationContext, ("acilis" + id).hashCode(), "Başvurular açıldı: ${i.baslik}",
-                    "${i.kurum}${i.sonBasvuru?.let { " · Son başvuru ${Bicim.uzun(it)}" } ?: ""}", i.id)
+                goster(applicationContext, ("acilis" + id).hashCode(), "Başvurular açıldı",
+                    "${i.baslik} · ${i.kurum}${i.sonBasvuru?.let { " · Son başvuru ${Bicim.uzun(it)}" } ?: ""}", i.id)
             }
             if (acilis != ayar.acilisTakip || acilan.isNotEmpty()) Depo.ayarlar.guncelle { it.copy(acilisTakip = acilis - acilan.keys) }
             Depo.bildirilenKaydet(bilinen + yeniler.map { it.id })

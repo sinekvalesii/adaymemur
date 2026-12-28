@@ -131,7 +131,7 @@ fun IlanKarti(
                     "duzeltme" -> Rozet("Düzeltme duyurusu", RozetTon.WARN)
                     else -> Rozet("Süre uzatımı duyurusu", RozetTon.WARN)
                 }
-                if (ilan.duyurular.any { it.tip == "iptal" }) Rozet("⚠ İptal duyurusu var", RozetTon.BAD)
+                if (ilan.duyurular.any { it.tip == "iptal" }) Rozet("İptal duyurusu var", RozetTon.BAD)
                 else if (ilan.duyurular.isNotEmpty()) Rozet("Düzeltme duyurusu var", RozetTon.WARN)
                 ilan.uzatma?.yeni?.let { Rozet("Süre uzatıldı", RozetTon.OK) }
                 Rozet(Sabitler.TUR_ADI[ilan.tur] ?: "Diğer")

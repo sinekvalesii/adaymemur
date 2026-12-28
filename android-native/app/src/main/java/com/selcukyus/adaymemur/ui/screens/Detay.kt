@@ -176,7 +176,7 @@ fun DetayEkrani(id: String, git: Gezgin, bildir: (String) -> Unit) {
             ilan.duyurular.forEach { d ->
                 val iptal = d.tip == "iptal"
                 UyariKarti(
-                    if (iptal) "⚠ Bu ilanla ilgili iptal duyurusu yayımlandı" else "Bu ilan için düzeltme duyurusu yayımlandı",
+                    if (iptal) "Bu ilanla ilgili iptal duyurusu yayımlandı" else "Bu ilan için düzeltme duyurusu yayımlandı",
                     "${d.tarih?.let { Bicim.uzun(it) + " tarihli duyuru" } ?: "Duyuru"} " +
                         (if (iptal) "ilanın tamamını ya da yalnızca bazı kadroları kapsayabilir." else "şartları veya kadroları değiştirmiş olabilir.") +
                         " Başvurmadan önce mutlaka oku.",

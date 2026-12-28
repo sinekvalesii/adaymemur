@@ -47,7 +47,7 @@ object Sabitler {
 
     val DURUM_ADI = linkedMapOf(
         "plan" to "Başvuracağım", "basvurdum" to "Başvurdum", "sonuc" to "Sonuç bekleniyor",
-        "kazandim" to "Kazandım 🎉", "olmadi" to "Olmadı",
+        "kazandim" to "Kazandım", "olmadi" to "Olmadı",
     )
     val EHLIYETLER = listOf("A", "B", "C", "CE", "D", "D1")
 
