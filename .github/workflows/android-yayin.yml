@@ -1,0 +1,65 @@
+# İmzalı AAB üretir; istenirse Google Play dahili teste yükler. Yalnızca elle başlatılır.
+# Gizliler (Settings → Secrets and variables → Actions):
+#   UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORD, (yükleme için) PLAY_SERVICE_ACCOUNT_JSON
+name: Android yayın
+
+on:
+  workflow_dispatch:
+    inputs:
+      yukle:
+        description: "Google Play dahili teste yükle"
+        type: boolean
+        default: false
+      notlar:
+        description: "Sürüm notu (en fazla 500 karakter)"
+        default: ""
+
+permissions: { contents: read }
+concurrency: { group: android-yayin }
+
+jobs:
+  yayin:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: android-native } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: İmza dosyası
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          SIFRE: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: python3 ci/imza_hazirla.py
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Şifreyi dene
+        env: { SIFRE: "${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}" }
+        run: |
+          keytool -list -keystore "$RUNNER_TEMP/yukleme.jks" -alias adaymemur -storepass:env SIFRE > /tmp/k.txt 2>&1 || { echo "::error::Şifre ya da anahtar dosyası hatalı"; exit 1; }
+          grep -i fingerprint /tmp/k.txt
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test ve imzalı AAB
+        run: ./gradlew --no-daemon testDebugUnitTest bundleRelease
+      - name: İmzayı doğrula
+        run: |
+          A=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$A" | grep -q "jar verified" || { echo "::error::AAB imzalı değil"; exit 1; }
+          keytool -printcert -jarfile "$A" | grep -E "SHA1|SHA256"
+          ls -l "$A"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aday-memur-imzali-${{ github.run_number }}
+          path: android-native/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+      - name: Google Play dahili test
+        if: inputs.yukle
+        env:
+          PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          NOTLAR: ${{ inputs.notlar }}
+        run: |
+          [ -n "$PLAY_SA" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON tanımlı değil"; exit 1; }
+          pip install -q google-auth requests
+          python3 ci/play_yukle.py app/build/outputs/bundle/release/app-release.aab
+      - name: İmza dosyalarını sil
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/yukleme.jks"
