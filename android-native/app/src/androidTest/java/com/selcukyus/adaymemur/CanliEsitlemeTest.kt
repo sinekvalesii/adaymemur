@@ -51,7 +51,7 @@ class CanliEsitlemeTest {
         throw AssertionError("Zaman aşımı: $ne")
     }
 
-    @Test fun esitleme() = runBlocking {
+    @Test fun esitleme() = runBlocking<Unit> {
         val eposta = "selcukyuss+amtest${System.currentTimeMillis()}@gmail.com"
         val sifre = UUID.randomUUID().toString()
         Depo.yenile()
